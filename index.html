@@ -348,6 +348,17 @@ canvas {
   border: 2px solid #f59e0b;
 }
 
+.lb-error {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
 .lb-left {
   display: flex;
   align-items: center;
@@ -793,11 +804,7 @@ canvas {
 </div>
 
 <script>
-const SUPABASE_URL = "https://pvtamenekojhlxcbirqn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_uw6rbbx1yc4gEfQLSJitUA_lDiLK5MF";
-const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-  : null;
+const sb = window.supabase.createClient("https://pvtamenekojhlxcbirqn.supabase.co", "sb_publishable_uw6rbbx1yc4gEfQLSJitUA_lDiLK5MF");
 
 const tg = window.Telegram && window.Telegram.WebApp;
 let userId = "guest_0";
@@ -832,15 +839,14 @@ const STORAGE_COINS = `sky_jump_coins_${userId}`;
 const STORAGE_BEST = `sky_jump_best_${userId}`;
 const STORAGE_REF = `sky_jump_ref_${userId}`;
 
-let totalCoins = parseInt(localStorage.getItem(STORAGE_COINS) || '0', 10) || 0;
+let coins = parseInt(localStorage.getItem(STORAGE_COINS) || '0', 10) || 0;
 let bestScore = parseInt(localStorage.getItem(STORAGE_BEST) || '0', 10) || 0;
-let referralsCount = parseInt(localStorage.getItem(STORAGE_REF) || '0', 10) || 0;
-let referredBy = "";
+let referrals = parseInt(localStorage.getItem(STORAGE_REF) || '0', 10) || 0;
 
 function saveLocalCache() {
-  localStorage.setItem(STORAGE_COINS, String(totalCoins));
+  localStorage.setItem(STORAGE_COINS, String(coins));
   localStorage.setItem(STORAGE_BEST, String(bestScore));
-  localStorage.setItem(STORAGE_REF, String(referralsCount));
+  localStorage.setItem(STORAGE_REF, String(referrals));
 }
 
 const playerNameEl = document.getElementById('player-name');
@@ -866,63 +872,47 @@ const INVITE_LINK = `https://t.me/sky_jump_uz_bot/Play?startapp=${encodeURICompo
 
 function updateAllUI() {
   playerNameEl.textContent = firstName;
-  lobbyCoinsEl.textContent = totalCoins;
+  lobbyCoinsEl.textContent = coins;
   lobbyBestEl.textContent = bestScore;
-  friendsCountEl.textContent = referralsCount;
+  friendsCountEl.textContent = referrals;
   inviteLinkTextEl.textContent = INVITE_LINK;
 }
 updateAllUI();
 
-async function syncPlayerToSupabase() {
+async function upsertPlayer() {
   saveLocalCache();
-  if (!supabaseClient) return;
   try {
-    await supabaseClient
+    await sb
       .from('players')
       .upsert({
         user_id: userId,
         first_name: firstName,
         username: username,
         best_score: bestScore,
-        coins: totalCoins,
-        referrals: referralsCount
+        coins: coins,
+        referrals: referrals
       }, { onConflict: 'user_id' });
   } catch (e) {}
 }
 
-async function initPlayerInSupabase() {
-  if (!supabaseClient) return;
+async function initPlayerOnOpen() {
   try {
-    const { data: existing, error } = await supabaseClient
+    const { data: existing } = await sb
       .from('players')
       .select('user_id, first_name, username, best_score, coins, referrals, referred_by')
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (error) return;
-
     if (existing) {
       bestScore = Math.max(bestScore, parseInt(existing.best_score || 0, 10) || 0);
-      totalCoins = Math.max(totalCoins, parseInt(existing.coins || 0, 10) || 0);
-      referralsCount = Math.max(referralsCount, parseInt(existing.referrals || 0, 10) || 0);
-      referredBy = existing.referred_by || "";
-      saveLocalCache();
+      coins = Math.max(coins, parseInt(existing.coins || 0, 10) || 0);
+      referrals = Math.max(referrals, parseInt(existing.referrals || 0, 10) || 0);
       updateAllUI();
-
-      await supabaseClient
-        .from('players')
-        .upsert({
-          user_id: userId,
-          first_name: firstName,
-          username: username,
-          best_score: bestScore,
-          coins: totalCoins,
-          referrals: referralsCount
-        }, { onConflict: 'user_id' });
+      await upsertPlayer();
     } else {
       let validReferrer = null;
       if (startParam && startParam !== userId) {
-        const { data: refPlayer } = await supabaseClient
+        const { data: refPlayer } = await sb
           .from('players')
           .select('user_id, referrals, coins')
           .eq('user_id', startParam)
@@ -932,7 +922,7 @@ async function initPlayerInSupabase() {
           validReferrer = refPlayer.user_id;
           const nextRefCount = (parseInt(refPlayer.referrals || 0, 10) || 0) + 1;
           const nextRefCoins = (parseInt(refPlayer.coins || 0, 10) || 0) + 100;
-          await supabaseClient
+          await sb
             .from('players')
             .update({
               referrals: nextRefCount,
@@ -942,84 +932,64 @@ async function initPlayerInSupabase() {
         }
       }
 
-      referredBy = validReferrer || "";
-      await supabaseClient
+      await sb
         .from('players')
-        .insert({
+        .upsert({
           user_id: userId,
           first_name: firstName,
           username: username,
           best_score: bestScore,
-          coins: totalCoins,
-          referrals: referralsCount,
+          coins: coins,
+          referrals: referrals,
           referred_by: validReferrer
-        });
+        }, { onConflict: 'user_id' });
     }
   } catch (e) {}
 }
-initPlayerInSupabase();
+initPlayerOnOpen();
 
 async function loadLeaderboard() {
   leaderboardList.innerHTML = `<div class="lb-row"><div class="lb-left"><span>Yuklanmoqda...</span></div></div>`;
-  if (!supabaseClient) {
-    leaderboardList.innerHTML = `
-      <div class="lb-row me">
-        <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
-        <span class="lb-score">${bestScore}</span>
-      </div>
-    `;
+  const { data, error } = await sb
+    .from('players')
+    .select('*')
+    .order('best_score', { ascending: false })
+    .limit(10);
+
+  if (error) {
+    leaderboardList.innerHTML = `<div class="lb-error">Xato: ${error.message || 'Reytingni yuklab bo‘lmadi'}</div>`;
     return;
   }
 
-  try {
-    const { data, error } = await supabaseClient
-      .from('players')
-      .select('user_id, first_name, username, best_score')
-      .order('best_score', { ascending: false })
-      .limit(10);
-
-    if (error || !data || data.length === 0) {
-      leaderboardList.innerHTML = `
-        <div class="lb-row me">
-          <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
-          <span class="lb-score">${bestScore}</span>
-        </div>
-      `;
-      return;
-    }
-
-    leaderboardList.innerHTML = '';
-    data.forEach((rowItem, idx) => {
-      const displayName = rowItem.first_name || rowItem.username || "O‘yinchi";
-      const isCurrentUser = String(rowItem.user_id) === userId;
-      const div = document.createElement('div');
-      div.className = 'lb-row' + (isCurrentUser ? ' me' : '');
-      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-      div.innerHTML = `
-        <div class="lb-left">
-          <span class="lb-rank">${medal}</span>
-          <span>${displayName}</span>
-        </div>
-        <span class="lb-score">${parseInt(rowItem.best_score || 0, 10) || 0}</span>
-      `;
-      leaderboardList.appendChild(div);
-    });
-  } catch (e) {
-    leaderboardList.innerHTML = `
-      <div class="lb-row me">
-        <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
-        <span class="lb-score">${bestScore}</span>
-      </div>
-    `;
+  if (!data || data.length === 0) {
+    leaderboardList.innerHTML = `<div class="lb-row"><div class="lb-left"><span>Hozircha o‘yinchilar yo‘q</span></div></div>`;
+    return;
   }
+
+  leaderboardList.innerHTML = '';
+  data.forEach((rowItem, idx) => {
+    const displayName = rowItem.first_name || rowItem.username || "O‘yinchi";
+    const isCurrentUser = String(rowItem.user_id) === userId;
+    const div = document.createElement('div');
+    div.className = 'lb-row' + (isCurrentUser ? ' me' : '');
+    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+    div.innerHTML = `
+      <div class="lb-left">
+        <span class="lb-rank">${medal}</span>
+        <span>${displayName}</span>
+      </div>
+      <span class="lb-score">${parseInt(rowItem.best_score || 0, 10) || 0}</span>
+    `;
+    leaderboardList.appendChild(div);
+  });
 }
 
 userProfileTrigger.addEventListener('click', () => {
   profileNameEl.textContent = firstName;
   profileTgIdEl.textContent = userId;
   profileBestEl.textContent = bestScore;
-  profileCoinsEl.textContent = totalCoins;
-  profileReferralsEl.textContent = referralsCount;
+  profileCoinsEl.textContent = coins;
+  profileReferralsEl.textContent = referrals;
   profileModal.classList.remove('hidden');
 });
 
@@ -1035,14 +1005,14 @@ const wheelStatus = document.getElementById('wheel-status');
 
 btnSpin.addEventListener('click', () => {
   if (isSpinning) return;
-  if (totalCoins < 50) {
+  if (coins < 50) {
     wheelStatus.textContent = "Yetarli tanga yo‘q! (50 🪙 kerak)";
     return;
   }
 
-  totalCoins -= 50;
+  coins -= 50;
   updateAllUI();
-  syncPlayerToSupabase();
+  upsertPlayer();
 
   isSpinning = true;
   btnSpin.disabled = true;
@@ -1051,13 +1021,13 @@ btnSpin.addEventListener('click', () => {
   const roll = Math.random() * 100;
   let chosen;
   if (roll < 3) {
-    chosen = { label: "+500 Jackpot", minDeg: 349.5, maxDeg: 359.5, coins: 500 };
+    chosen = { label: "+500 Jackpot", minDeg: 349.5, maxDeg: 359.5, prize: 500 };
   } else {
     const pool = [
-      { label: "+20 Tanga", minDeg: 4, maxDeg: 85, coins: 20 },
-      { label: "+50 Tanga", minDeg: 94, maxDeg: 174, coins: 50 },
-      { label: "+100 Tanga", minDeg: 183, maxDeg: 263, coins: 100 },
-      { label: "Omadsiz", minDeg: 272, maxDeg: 345, coins: 0 }
+      { label: "+20 Tanga", minDeg: 4, maxDeg: 85, prize: 20 },
+      { label: "+50 Tanga", minDeg: 94, maxDeg: 174, prize: 50 },
+      { label: "+100 Tanga", minDeg: 183, maxDeg: 263, prize: 100 },
+      { label: "Omadsiz", minDeg: 272, maxDeg: 345, prize: 0 }
     ];
     chosen = pool[Math.floor(Math.random() * pool.length)];
   }
@@ -1072,12 +1042,12 @@ btnSpin.addEventListener('click', () => {
   wheelDisc.style.transform = `rotate(${wheelRotation}deg)`;
 
   setTimeout(() => {
-    if (chosen.coins > 0) {
-      totalCoins += chosen.coins;
+    if (chosen.prize > 0) {
+      coins += chosen.prize;
     }
     updateAllUI();
-    syncPlayerToSupabase();
-    wheelStatus.textContent = chosen.coins > 0 ? `Yutuq: ${chosen.label}!` : "Omadsiz";
+    upsertPlayer();
+    wheelStatus.textContent = chosen.prize > 0 ? `Yutuq: ${chosen.label}!` : "Omadsiz";
     isSpinning = false;
     btnSpin.disabled = false;
   }, 3250);
@@ -1186,7 +1156,7 @@ let player = {
 };
 
 let platforms = [];
-let coins = [];
+let coinItems = [];
 let clouds = [];
 let stars = [];
 let particles = [];
@@ -1245,7 +1215,7 @@ function createPlatform(y, forceNormal = false, isStart = false) {
   };
 
   if (!forceNormal && !isStart && Math.random() < 0.32) {
-    coins.push({
+    coinItems.push({
       x: x + pWidth / 2,
       y: y - 22,
       r: 10,
@@ -1270,7 +1240,7 @@ function startGame() {
   goMsgEl.textContent = '';
 
   platforms = [];
-  coins = [];
+  coinItems = [];
   particles = [];
 
   const startY = height - 90;
@@ -1502,7 +1472,7 @@ function update() {
     }
   }
 
-  coins.forEach(c => {
+  coinItems.forEach(c => {
     if (!c.collected) {
       c.angle += 0.08;
       const dx = (player.x + player.w / 2) - c.x;
@@ -1510,7 +1480,7 @@ function update() {
       if (Math.hypot(dx, dy) < c.r + player.w / 2.2) {
         c.collected = true;
         runCoins++;
-        totalCoins++;
+        coins++;
         hudCoinsEl.textContent = runCoins;
         spawnParticles(c.x, c.y, '#facc15', 8);
         if (tg && tg.HapticFeedback) {
@@ -1525,7 +1495,7 @@ function update() {
     player.y = height * 0.42;
 
     platforms.forEach(p => p.y += diff);
-    coins.forEach(c => c.y += diff);
+    coinItems.forEach(c => c.y += diff);
     particles.forEach(pt => pt.y += diff);
     clouds.forEach(cl => cl.y += diff * 0.25);
 
@@ -1538,7 +1508,7 @@ function update() {
   }
 
   platforms = platforms.filter(p => p.y < height + 30);
-  coins = coins.filter(c => !c.collected && c.y < height + 30);
+  coinItems = coinItems.filter(c => !c.collected && c.y < height + 30);
 
   while (platforms.length > 0 && getHighestPlatformY() > -120) {
     const nextY = getHighestPlatformY() - (68 + Math.random() * 34);
@@ -1572,7 +1542,7 @@ function endGame() {
     bestScore = score;
   }
   updateAllUI();
-  syncPlayerToSupabase();
+  upsertPlayer();
 
   goScoreEl.textContent = score;
   goBestEl.textContent = bestScore;
@@ -1694,7 +1664,7 @@ function drawPlatforms() {
 }
 
 function drawCoins() {
-  coins.forEach(c => {
+  coinItems.forEach(c => {
     const scaleX = Math.max(0.25, Math.abs(Math.cos(c.angle)));
     ctx.save();
     ctx.translate(c.x, c.y);
@@ -1805,7 +1775,7 @@ btnHome.addEventListener('click', () => {
   resetTouchInput();
   gameState = 'lobby';
   updateAllUI();
-  syncPlayerToSupabase();
+  upsertPlayer();
   gameoverScreen.classList.add('hidden');
   hud.classList.add('hidden');
   lobbyScreen.classList.remove('hidden');
