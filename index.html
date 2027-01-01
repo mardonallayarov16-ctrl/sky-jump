@@ -6,6 +6,7 @@
 <title>Sky Jump</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * {
   box-sizing: border-box;
@@ -88,14 +89,14 @@ canvas {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 40%;
+  max-width: 42%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.48);
 }
 
 .stats {
@@ -121,7 +122,7 @@ canvas {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   overflow-y: auto;
   padding: 10px 0;
 }
@@ -232,39 +233,31 @@ canvas {
   transform: translateY(4px);
 }
 
-.btn-bonus {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  color: #ffffff;
-  font-size: 15px;
-  padding: 12px 24px;
-  box-shadow: 0 4px 0 #b45309;
-}
-
 .panel-card {
   width: 100%;
   max-width: 390px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-radius: 24px;
-  padding: 20px;
+  padding: 18px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
   color: #0f172a;
 }
 
 .panel-title {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 900;
   text-align: center;
   color: #0c4a6e;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .wheel-box {
   position: relative;
-  width: 210px;
-  height: 210px;
-  margin: 0 auto 16px auto;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 14px auto;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -290,8 +283,10 @@ canvas {
   border-radius: 50%;
   border: 6px solid #0284c7;
   background: conic-gradient(
-    #fbbf24 0deg 174.6deg,
-    #38bdf8 174.6deg 349.2deg,
+    #fbbf24 0deg 89.28deg,
+    #38bdf8 89.28deg 178.56deg,
+    #4ade80 178.56deg 267.84deg,
+    #94a3b8 267.84deg 349.2deg,
     #f97316 349.2deg 360deg
   );
   position: relative;
@@ -302,15 +297,17 @@ canvas {
 .wheel-label {
   position: absolute;
   font-weight: 900;
-  font-size: 12px;
+  font-size: 11px;
   color: #0f172a;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
-.wheel-label.l1 { top: 48px; right: 20px; transform: rotate(45deg); }
-.wheel-label.l2 { bottom: 44px; left: 24px; transform: rotate(-45deg); }
-.wheel-label.l3 { top: 14px; left: 82px; font-size: 10px; color: #ffffff; }
+.wheel-label.w1 { top: 34px; right: 32px; transform: rotate(45deg); }
+.wheel-label.w2 { bottom: 42px; right: 28px; transform: rotate(135deg); }
+.wheel-label.w3 { bottom: 38px; left: 28px; transform: rotate(-135deg); }
+.wheel-label.w4 { top: 64px; left: 14px; transform: rotate(-55deg); color: #ffffff; }
+.wheel-label.w5 { top: 12px; left: 86px; font-size: 10px; color: #ffffff; }
 
 .btn-spin {
   width: 100%;
@@ -325,7 +322,7 @@ canvas {
   margin-top: 10px;
   min-height: 22px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #0369a1;
 }
@@ -333,19 +330,25 @@ canvas {
 .leaderboard-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  max-height: 360px;
+  overflow-y: auto;
 }
 
 .lb-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f0f9ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lb-row.me {
   background: #fef08a;
   border: 2px solid #f59e0b;
-  font-size: 15px;
-  font-weight: 800;
 }
 
 .lb-left {
@@ -360,7 +363,7 @@ canvas {
 .lb-rank {
   width: 24px;
   text-align: center;
-  color: #b45309;
+  color: #0284c7;
   font-weight: 900;
 }
 
@@ -373,7 +376,17 @@ canvas {
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
+}
+
+.friend-stat-pill {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .friend-link-box {
@@ -381,20 +394,10 @@ canvas {
   border: 1px dashed #64748b;
   border-radius: 12px;
   padding: 10px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #0f172a;
   word-break: break-all;
-}
-
-.friend-bonus-info {
-  background: #ecfdf5;
-  border: 1px solid #86efac;
-  color: #166534;
-  border-radius: 14px;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .btn-share {
@@ -402,7 +405,7 @@ canvas {
   background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
   color: #ffffff;
   font-size: 16px;
-  padding: 14px 20px;
+  padding: 13px 20px;
   box-shadow: 0 5px 0 #15803d;
 }
 
@@ -524,7 +527,7 @@ canvas {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   color: #0f172a;
 }
 
@@ -673,8 +676,6 @@ canvas {
         </div>
       </div>
       <button type="button" class="btn btn-play" id="btn-play" onclick="startGame()">PLAY</button>
-      <button type="button" class="btn btn-bonus" id="btn-daily-bonus">🎁 Kunlik bonus (+50 🪙)</button>
-      <div class="status-msg" id="home-status" style="color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.45);"></div>
     </div>
 
     <div id="tab-wheel" class="tab-content">
@@ -683,9 +684,11 @@ canvas {
         <div class="wheel-box">
           <div class="wheel-pointer"></div>
           <div class="wheel-disc" id="wheel-disc">
-            <div class="wheel-label l1">+25 🪙</div>
-            <div class="wheel-label l2">+100 🪙</div>
-            <div class="wheel-label l3">+500 🪙</div>
+            <div class="wheel-label w1">+20 🪙</div>
+            <div class="wheel-label w2">+50 🪙</div>
+            <div class="wheel-label w3">+100 🪙</div>
+            <div class="wheel-label w4">Omadsiz</div>
+            <div class="wheel-label w5">+500 🪙</div>
           </div>
         </div>
         <button type="button" class="btn btn-spin" id="btn-spin">Aylantirish (50 🪙)</button>
@@ -695,7 +698,7 @@ canvas {
 
     <div id="tab-leaderboard" class="tab-content">
       <div class="panel-card">
-        <div class="panel-title">🏆 Reyting</div>
+        <div class="panel-title">🏆 Reyting (TOP-10)</div>
         <div class="leaderboard-list" id="leaderboard-list"></div>
       </div>
     </div>
@@ -703,14 +706,11 @@ canvas {
     <div id="tab-friends" class="tab-content">
       <div class="panel-card friend-box">
         <div class="panel-title">👥 Do‘stlarni Taklif Qiling</div>
-        <p style="font-size: 14px; color: #334155; font-weight: 600;">
-          Do‘stlaringizga havolani yuboring va o‘yinni birga o‘ynang!
-        </p>
-        <div class="friend-link-box" id="invite-link-text">https://t.me/sky_jump_uz_bot/Play</div>
-        <div class="friend-bonus-info">
-          🎁 Taklif bonusi: har bir taklif uchun +100 🪙
+        <div class="friend-stat-pill">
+          Taklif qilingan do‘stlar: <span id="friends-count">0</span> ta
         </div>
-        <button type="button" class="btn btn-share" id="btn-share-link">📤 Havolani ulashish</button>
+        <div class="friend-link-box" id="invite-link-text">https://t.me/sky_jump_uz_bot/Play?startapp=0</div>
+        <button type="button" class="btn btn-share" id="btn-share-link">Havolani ulashish</button>
         <div class="status-msg" id="friends-status"></div>
       </div>
     </div>
@@ -744,7 +744,7 @@ canvas {
       </div>
       <div class="profile-item">
         <span>Telegram ID:</span>
-        <span id="profile-tg-id">Kiritilmagan</span>
+        <span id="profile-tg-id">0</span>
       </div>
       <div class="profile-item">
         <span>Rekord:</span>
@@ -753,6 +753,10 @@ canvas {
       <div class="profile-item">
         <span>Tangalar:</span>
         <span id="profile-coins">0</span>
+      </div>
+      <div class="profile-item">
+        <span>Referallar soni:</span>
+        <span id="profile-referrals">0</span>
       </div>
       <button type="button" class="btn btn-close-profile" id="btn-close-profile">Yopish</button>
     </div>
@@ -792,19 +796,29 @@ canvas {
 </div>
 
 <script>
+const SUPABASE_URL = "https://pvtamenekojhlxcbirqn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_uw6rbbx1yc4gEfQLSJitUA_lDiLK5MF";
+const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
 const tg = window.Telegram && window.Telegram.WebApp;
-let playerName = "O‘yinchi";
-let telegramId = "Kiritilmagan";
+let userId = "guest_0";
+let firstName = "O‘yinchi";
+let username = "";
+let startParam = "";
 
 if (tg) {
   tg.ready();
   tg.expand();
   if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
     const u = tg.initDataUnsafe.user;
-    playerName = u.first_name || u.username || "O‘yinchi";
-    if (u.id) {
-      telegramId = String(u.id);
-    }
+    if (u.id) userId = String(u.id);
+    firstName = u.first_name || u.username || "O‘yinchi";
+    username = u.username || "";
+  }
+  if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+    startParam = String(tg.initDataUnsafe.start_param).trim();
   }
 }
 
@@ -817,82 +831,198 @@ try {
   AdController = null;
 }
 
-const STORAGE_COINS = 'sky_jump_coins_v3';
-const STORAGE_BEST = 'sky_jump_best_v3';
-const STORAGE_DAILY = 'sky_jump_daily_v3';
-const STORAGE_INVITES = 'sky_jump_invites_v3';
+const STORAGE_COINS = `sky_jump_coins_${userId}`;
+const STORAGE_BEST = `sky_jump_best_${userId}`;
+const STORAGE_REF = `sky_jump_ref_${userId}`;
 
 let totalCoins = parseInt(localStorage.getItem(STORAGE_COINS) || '0', 10) || 0;
 let bestScore = parseInt(localStorage.getItem(STORAGE_BEST) || '0', 10) || 0;
-let lastDailyClaim = localStorage.getItem(STORAGE_DAILY) || '';
-let inviteCount = parseInt(localStorage.getItem(STORAGE_INVITES) || '0', 10) || 0;
+let referralsCount = parseInt(localStorage.getItem(STORAGE_REF) || '0', 10) || 0;
+let referredBy = "";
 
-function saveData() {
+function saveLocalCache() {
   localStorage.setItem(STORAGE_COINS, String(totalCoins));
   localStorage.setItem(STORAGE_BEST, String(bestScore));
-  localStorage.setItem(STORAGE_DAILY, lastDailyClaim);
-  localStorage.setItem(STORAGE_INVITES, String(inviteCount));
+  localStorage.setItem(STORAGE_REF, String(referralsCount));
 }
-
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const lobbyScreen = document.getElementById('lobby-screen');
-const gameoverScreen = document.getElementById('gameover-screen');
-const profileModal = document.getElementById('profile-modal');
-const hud = document.getElementById('hud');
 
 const playerNameEl = document.getElementById('player-name');
 const lobbyCoinsEl = document.getElementById('lobby-coins');
 const lobbyBestEl = document.getElementById('lobby-best');
-const hudScoreEl = document.getElementById('hud-score');
-const hudStageEl = document.getElementById('hud-stage');
-const hudCoinsEl = document.getElementById('hud-coins');
-const goScoreEl = document.getElementById('go-score');
-const goBestEl = document.getElementById('go-best');
-const goCoinsEl = document.getElementById('go-coins');
-const goMsgEl = document.getElementById('go-msg');
+const friendsCountEl = document.getElementById('friends-count');
+const inviteLinkTextEl = document.getElementById('invite-link-text');
 
 const userProfileTrigger = document.getElementById('user-profile-trigger');
+const profileModal = document.getElementById('profile-modal');
 const profileNameEl = document.getElementById('profile-name');
 const profileTgIdEl = document.getElementById('profile-tg-id');
 const profileBestEl = document.getElementById('profile-best');
 const profileCoinsEl = document.getElementById('profile-coins');
-const btnCloseProfile = document.getElementById('btn-close-profile');
+const profileReferralsEl = document.getElementById('profile-referrals');
+const btnCloseProfile = document.getElementById('btn-close-profil');
 
-const btnPlay = document.getElementById('btn-play');
-const btnDailyBonus = document.getElementById('btn-daily-bonus');
-const btnSpin = document.getElementById('btn-spin');
-const wheelDisc = document.getElementById('wheel-disc');
-const wheelStatus = document.getElementById('wheel-status');
-const homeStatus = document.getElementById('home-status');
 const leaderboardList = document.getElementById('leaderboard-list');
 const btnShareLink = document.getElementById('btn-share-link');
 const friendsStatus = document.getElementById('friends-status');
 
-const btnContinue = document.getElementById('btn-continue');
-const btnRestart = document.getElementById('btn-restart');
-const btnHome = document.getElementById('btn-home');
+const INVITE_LINK = `https://t.me/sky_jump_uz_bot/Play?startapp=${encodeURIComponent(userId)}`;
 
-function getStageFromScore(s) {
-  return Math.floor(Math.max(0, s) / 20) + 1;
-}
-
-function getStageMultiplier(stage) {
-  return Math.pow(1.12, Math.max(0, stage - 1));
-}
-
-function updateTopUI() {
-  playerNameEl.textContent = playerName;
+function updateAllUI() {
+  playerNameEl.textContent = firstName;
   lobbyCoinsEl.textContent = totalCoins;
   lobbyBestEl.textContent = bestScore;
+  friendsCountEl.textContent = referralsCount;
+  inviteLinkTextEl.textContent = INVITE_LINK;
 }
-updateTopUI();
+updateAllUI();
+
+async function syncPlayerToSupabase() {
+  saveLocalCache();
+  if (!supabaseClient) return;
+  try {
+    await supabaseClient
+      .from('players')
+      .upsert({
+        user_id: userId,
+        first_name: firstName,
+        username: username,
+        best_score: bestScore,
+        coins: totalCoins,
+        referrals: referralsCount
+      }, { onConflict: 'user_id' });
+  } catch (e) {}
+}
+
+async function initPlayerInSupabase() {
+  if (!supabaseClient) return;
+  try {
+    const { data: existing, error } = await supabaseClient
+      .from('players')
+      .select('user_id, first_name, username, best_score, coins, referrals, referred_by')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) return;
+
+    if (existing) {
+      bestScore = Math.max(bestScore, parseInt(existing.best_score || 0, 10) || 0);
+      totalCoins = Math.max(totalCoins, parseInt(existing.coins || 0, 10) || 0);
+      referralsCount = Math.max(referralsCount, parseInt(existing.referrals || 0, 10) || 0);
+      referredBy = existing.referred_by || "";
+      saveLocalCache();
+      updateAllUI();
+
+      await supabaseClient
+        .from('players')
+        .upsert({
+          user_id: userId,
+          first_name: firstName,
+          username: username,
+          best_score: bestScore,
+          coins: totalCoins,
+          referrals: referralsCount
+        }, { onConflict: 'user_id' });
+    } else {
+      let validReferrer = null;
+      if (startParam && startParam !== userId) {
+        const { data: refPlayer } = await supabaseClient
+          .from('players')
+          .select('user_id, referrals, coins')
+          .eq('user_id', startParam)
+          .maybeSingle();
+
+        if (refPlayer) {
+          validReferrer = refPlayer.user_id;
+          const nextRefCount = (parseInt(refPlayer.referrals || 0, 10) || 0) + 1;
+          const nextRefCoins = (parseInt(refPlayer.coins || 0, 10) || 0) + 100;
+          await supabaseClient
+            .from('players')
+            .update({
+              referrals: nextRefCount,
+              coins: nextRefCoins
+            })
+            .eq('user_id', refPlayer.user_id);
+        }
+      }
+
+      referredBy = validReferrer || "";
+      await supabaseClient
+        .from('players')
+        .insert({
+          user_id: userId,
+          first_name: firstName,
+          username: username,
+          best_score: bestScore,
+          coins: totalCoins,
+          referrals: referralsCount,
+          referred_by: validReferrer
+        });
+    }
+  } catch (e) {}
+}
+initPlayerInSupabase();
+
+async function loadLeaderboard() {
+  leaderboardList.innerHTML = `<div class="lb-row"><div class="lb-left"><span>Yuklanmoqda...</span></div></div>`;
+  if (!supabaseClient) {
+    leaderboardList.innerHTML = `
+      <div class="lb-row me">
+        <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
+        <span class="lb-score">${bestScore}</span>
+      </div>
+    `;
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('players')
+      .select('user_id, first_name, username, best_score')
+      .order('best_score', { ascending: false })
+      .limit(10);
+
+    if (error || !data || data.length === 0) {
+      leaderboardList.innerHTML = `
+        <div class="lb-row me">
+          <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
+          <span class="lb-score">${bestScore}</span>
+        </div>
+      `;
+      return;
+    }
+
+    leaderboardList.innerHTML = '';
+    data.forEach((rowItem, idx) => {
+      const displayName = rowItem.first_name || rowItem.username || "O‘yinchi";
+      const isCurrentUser = String(rowItem.user_id) === userId;
+      const div = document.createElement('div');
+      div.className = 'lb-row' + (isCurrentUser ? ' me' : '');
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+      div.innerHTML = `
+        <div class="lb-left">
+          <span class="lb-rank">${medal}</span>
+          <span>${displayName}</span>
+        </div>
+        <span class="lb-score">${parseInt(rowItem.best_score || 0, 10) || 0}</span>
+      `;
+      leaderboardList.appendChild(div);
+    });
+  } catch (e) {
+    leaderboardList.innerHTML = `
+      <div class="lb-row me">
+        <div class="lb-left"><span class="lb-rank">1.</span><span>${firstName}</span></div>
+        <span class="lb-score">${bestScore}</span>
+      </div>
+    `;
+  }
+}
 
 userProfileTrigger.addEventListener('click', () => {
-  profileNameEl.textContent = playerName;
-  profileTgIdEl.textContent = telegramId;
+  profileNameEl.textContent = firstName;
+  profileTgIdEl.textContent = userId;
   profileBestEl.textContent = bestScore;
   profileCoinsEl.textContent = totalCoins;
+  profileReferralsEl.textContent = referralsCount;
   profileModal.classList.remove('hidden');
 });
 
@@ -900,39 +1030,11 @@ btnCloseProfile.addEventListener('click', () => {
   profileModal.classList.add('hidden');
 });
 
-function getTodayKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-}
-
-function updateDailyButton() {
-  const today = getTodayKey();
-  if (lastDailyClaim === today) {
-    btnDailyBonus.disabled = true;
-    btnDailyBonus.textContent = "✅ Bugungi bonus olindi";
-  } else {
-    btnDailyBonus.disabled = false;
-    btnDailyBonus.textContent = "🎁 Kunlik bonus (+50 🪙)";
-  }
-}
-updateDailyButton();
-
-btnDailyBonus.addEventListener('click', () => {
-  const today = getTodayKey();
-  if (lastDailyClaim === today) {
-    homeStatus.textContent = "Bugungi bonus allaqachon olingan!";
-    return;
-  }
-  totalCoins += 50;
-  lastDailyClaim = today;
-  saveData();
-  updateTopUI();
-  updateDailyButton();
-  homeStatus.textContent = "Tabriklaymiz! +50 tanga qo‘shildi!";
-});
-
 let wheelRotation = 0;
 let isSpinning = false;
+const btnSpin = document.getElementById('btn-spin');
+const wheelDisc = document.getElementById('wheel-disc');
+const wheelStatus = document.getElementById('wheel-status');
 
 btnSpin.addEventListener('click', () => {
   if (isSpinning) return;
@@ -942,8 +1044,9 @@ btnSpin.addEventListener('click', () => {
   }
 
   totalCoins -= 50;
-  saveData();
-  updateTopUI();
+  updateAllUI();
+  syncPlayerToSupabase();
+
   isSpinning = true;
   btnSpin.disabled = true;
   wheelStatus.textContent = "Ruletka aylanmoqda...";
@@ -951,11 +1054,15 @@ btnSpin.addEventListener('click', () => {
   const roll = Math.random() * 100;
   let chosen;
   if (roll < 3) {
-    chosen = { label: "+500 Tanga (Jackpot)", minDeg: 349.5, maxDeg: 359.5, coins: 500 };
-  } else if (roll < 51.5) {
-    chosen = { label: "+25 Tanga", minDeg: 8, maxDeg: 170, coins: 25 };
+    chosen = { label: "+500 Jackpot", minDeg: 349.5, maxDeg: 359.5, coins: 500 };
   } else {
-    chosen = { label: "+100 Tanga", minDeg: 180, maxDeg: 344, coins: 100 };
+    const pool = [
+      { label: "+20 Tanga", minDeg: 4, maxDeg: 85, coins: 20 },
+      { label: "+50 Tanga", minDeg: 94, maxDeg: 174, coins: 50 },
+      { label: "+100 Tanga", minDeg: 183, maxDeg: 263, coins: 100 },
+      { label: "Omadsiz", minDeg: 272, maxDeg: 345, coins: 0 }
+    ];
+    chosen = pool[Math.floor(Math.random() * pool.length)];
   }
 
   const targetDegInWheel = chosen.minDeg + Math.random() * (chosen.maxDeg - chosen.minDeg);
@@ -968,43 +1075,25 @@ btnSpin.addEventListener('click', () => {
   wheelDisc.style.transform = `rotate(${wheelRotation}deg)`;
 
   setTimeout(() => {
-    totalCoins += chosen.coins;
-    saveData();
-    updateTopUI();
-    wheelStatus.textContent = `Sovrin: ${chosen.label}!`;
+    if (chosen.coins > 0) {
+      totalCoins += chosen.coins;
+    }
+    updateAllUI();
+    syncPlayerToSupabase();
+    wheelStatus.textContent = chosen.coins > 0 ? `Yutuq: ${chosen.label}!` : "Omadsiz";
     isSpinning = false;
     btnSpin.disabled = false;
   }, 3250);
 });
 
-function renderLeaderboard() {
-  leaderboardList.innerHTML = `
-    <div class="lb-row">
-      <div class="lb-left">
-        <span class="lb-rank">🥇</span>
-        <span>${playerName}</span>
-      </div>
-      <span class="lb-score">${bestScore}</span>
-    </div>
-  `;
-}
-
-const INVITE_URL = "https://t.me/sky_jump_uz_bot/Play";
-
 btnShareLink.addEventListener('click', () => {
-  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(INVITE_URL)}&text=${encodeURIComponent("🚀 Sky Jump o‘yinida yuqoriga sakrab rekord o‘rnating!")}`;
-
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(INVITE_LINK)}&text=${encodeURIComponent("🚀 Sky Jump o‘yinida yuqoriga sakrab rekord o‘rnating!")}`;
   if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink(telegramShareUrl);
+    tg.openTelegramLink(shareUrl);
   } else {
-    window.open(telegramShareUrl, '_blank');
+    window.open(shareUrl, '_blank');
   }
-
-  inviteCount += 1;
-  totalCoins += 100;
-  saveData();
-  updateTopUI();
-  friendsStatus.textContent = `Havola ulashildi! +100 🪙 berildi (Jami: ${inviteCount} ta)`;
+  friendsStatus.textContent = "Taklif havolasi tayyorlandi!";
 });
 
 const navButtons = document.querySelectorAll('.nav-btn');
@@ -1019,11 +1108,30 @@ navButtons.forEach(btn => {
     const activeEl = document.getElementById(targetTab);
     if (activeEl) activeEl.classList.add('active');
     if (targetTab === 'tab-leaderboard') {
-      renderLeaderboard();
+      loadLeaderboard();
     }
-    updateTopUI();
+    updateAllUI();
   });
 });
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const lobbyScreen = document.getElementById('lobby-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
+const hud = document.getElementById('hud');
+
+const hudScoreEl = document.getElementById('hud-score');
+const hudStageEl = document.getElementById('hud-stage');
+const hudCoinsEl = document.getElementById('hud-coins');
+const goScoreEl = document.getElementById('go-score');
+const goBestEl = document.getElementById('go-best');
+const goCoinsEl = document.getElementById('go-coins');
+const goMsgEl = document.getElementById('go-msg');
+
+const btnPlay = document.getElementById('btn-play');
+const btnContinue = document.getElementById('btn-continue');
+const btnRestart = document.getElementById('btn-restart');
+const btnHome = document.getElementById('btn-home');
 
 let width = 360;
 let height = 640;
@@ -1040,6 +1148,14 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
+
+function getStageFromScore(s) {
+  return Math.floor(Math.max(0, s) / 20) + 1;
+}
+
+function getStageSpeedMultiplier(stage) {
+  return Math.pow(1.12, Math.max(0, stage - 1));
+}
 
 let gameState = 'lobby';
 let score = 0;
@@ -1089,11 +1205,11 @@ function initClouds() {
     });
   }
   stars = [];
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 50; i++) {
     stars.push({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.8 + Math.random() * 1.8,
+      r: 0.8 + Math.random() * 1.9,
       twinkle: Math.random() * Math.PI * 2
     });
   }
@@ -1101,7 +1217,7 @@ function initClouds() {
 initClouds();
 
 function applyStageSpeeds() {
-  const mult = getStageMultiplier(currentStage);
+  const mult = getStageSpeedMultiplier(currentStage);
   platforms.forEach(p => {
     if (p.type === 'moving') {
       const dir = p.speed >= 0 ? 1 : -1;
@@ -1118,7 +1234,7 @@ function createPlatform(y, forceNormal = false, isStart = false) {
   const isMoving = !isStart && (Math.random() < movingChance);
   const baseSpeed = isMoving ? (1.25 + Math.random() * 1.25) : 0;
   const dir = Math.random() < 0.5 ? 1 : -1;
-  const mult = getStageMultiplier(currentStage);
+  const mult = getStageSpeedMultiplier(currentStage);
 
   const plat = {
     id: platformIdCounter++,
@@ -1168,7 +1284,7 @@ function startGame() {
   player.x = width / 2 - player.w / 2;
   player.y = startY - player.h - 5;
   player.vx = 0;
-  player.vy = BASE_JUMP_FORCE * getStageMultiplier(currentStage);
+  player.vy = BASE_JUMP_FORCE * getStageSpeedMultiplier(currentStage);
   player.facing = 1;
 
   let currentY = startY - 85;
@@ -1209,7 +1325,7 @@ function continueGameSameScore() {
   player.x = width / 2 - player.w / 2;
   player.y = safeY - player.h - 10;
   player.vx = 0;
-  player.vy = BASE_JUMP_FORCE * getStageMultiplier(currentStage);
+  player.vy = BASE_JUMP_FORCE * getStageSpeedMultiplier(currentStage);
 
   gameoverScreen.classList.add('hidden');
   hud.classList.remove('hidden');
@@ -1322,7 +1438,7 @@ function update() {
 
   if (gameState !== 'playing') return;
 
-  const mult = getStageMultiplier(currentStage);
+  const mult = getStageSpeedMultiplier(currentStage);
   const moveSpeed = 6.2;
 
   if (touchX === null) {
@@ -1458,7 +1574,8 @@ function endGame() {
   if (score > bestScore) {
     bestScore = score;
   }
-  saveData();
+  updateAllUI();
+  syncPlayerToSupabase();
 
   goScoreEl.textContent = score;
   goBestEl.textContent = bestScore;
@@ -1492,9 +1609,9 @@ function drawBackground() {
     bgGrad.addColorStop(0.55, '#312e81');
     bgGrad.addColorStop(1, '#581c87');
   } else {
-    bgGrad.addColorStop(0, '#030712');
-    bgGrad.addColorStop(0.55, '#064e3b');
-    bgGrad.addColorStop(1, '#10b981');
+    bgGrad.addColorStop(0, '#020617');
+    bgGrad.addColorStop(0.5, '#090d26');
+    bgGrad.addColorStop(1, '#1e1b4b');
   }
 
   ctx.fillStyle = bgGrad;
@@ -1502,8 +1619,8 @@ function drawBackground() {
 
   if (activeStage >= 3) {
     stars.forEach(st => {
-      const alpha = 0.4 + 0.6 * Math.abs(Math.sin(st.twinkle));
-      ctx.fillStyle = activeStage === 4 ? `rgba(110, 231, 183, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+      const alpha = 0.35 + 0.65 * Math.abs(Math.sin(st.twinkle));
+      ctx.fillStyle = activeStage === 4 ? `rgba(196, 181, 253, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
       ctx.fill();
@@ -1511,15 +1628,15 @@ function drawBackground() {
   }
 
   if (activeStage === 4) {
-    const aurora = ctx.createLinearGradient(0, height * 0.08, width, height * 0.45);
-    aurora.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
-    aurora.addColorStop(0.5, 'rgba(52, 211, 153, 0.35)');
-    aurora.addColorStop(1, 'rgba(34, 211, 238, 0.2)');
-    ctx.fillStyle = aurora;
-    ctx.fillRect(0, height * 0.05, width, height * 0.45);
+    const nebula = ctx.createRadialGradient(width * 0.72, height * 0.22, 10, width * 0.72, height * 0.22, 130);
+    nebula.addColorStop(0, 'rgba(168, 85, 247, 0.35)');
+    nebula.addColorStop(0.6, 'rgba(56, 189, 248, 0.16)');
+    nebula.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, width, height);
   }
 
-  ctx.fillStyle = activeStage >= 3 ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.85)';
+  ctx.fillStyle = activeStage >= 3 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.85)';
   clouds.forEach(c => {
     ctx.save();
     ctx.translate(c.x, c.y);
@@ -1690,8 +1807,8 @@ btnRestart.addEventListener('click', (e) => {
 btnHome.addEventListener('click', () => {
   resetTouchInput();
   gameState = 'lobby';
-  updateTopUI();
-  updateDailyButton();
+  updateAllUI();
+  syncPlayerToSupabase();
   gameoverScreen.classList.add('hidden');
   hud.classList.add('hidden');
   lobbyScreen.classList.remove('hidden');
